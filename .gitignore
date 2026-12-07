@@ -1,5 +1,6 @@
 __pycache__/
 .pytest_cache/
 sample_data/
+reporte.xlsx
 report.xlsx
 ~$*.xlsx

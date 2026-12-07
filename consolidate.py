@@ -5,7 +5,9 @@ Usage:
 
 Each .xlsx file in INPUT_FOLDER is one branch; the file name is the branch name.
 Invalid rows are never dropped silently: the report lists each one with its
-file, Excel row number and reason in the "Rejected rows" sheet.
+file, Excel row number and reason in the "Filas descartadas" sheet.
+
+Everything the end user reads (report, reasons, console messages) is in Spanish.
 """
 from __future__ import annotations
 
@@ -38,11 +40,13 @@ COLUMN_ALIASES = {
     "p unitario": "unit_price",
 }
 
+# Column titles shown in the report
 HEADERS = {
-    "date": "Date", "branch": "Branch", "product": "Product",
-    "quantity": "Quantity", "unit_price": "Unit price", "total": "Revenue",
-    "month": "Month", "file": "File", "excel_row": "Excel row", "reason": "Reason",
+    "date": "Fecha", "branch": "Sucursal", "product": "Producto",
+    "quantity": "Cantidad", "unit_price": "Precio unitario", "total": "Total",
+    "month": "Mes", "file": "Archivo", "excel_row": "Fila de Excel", "reason": "Motivo",
 }
+REQUIRED_LABELS = ", ".join(HEADERS[name].lower() for name in REQUIRED)
 
 
 def normalize_column(name) -> str:
@@ -116,13 +120,13 @@ def load_branch(path: Path) -> tuple[list[dict], list[dict]]:
     try:
         workbook = load_workbook(path, data_only=True)
     except (OSError, zipfile.BadZipFile, InvalidFileException) as exc:
-        return [], [{"file": path.name, "excel_row": None, "reason": f"could not open file: {exc}"}]
+        return [], [{"file": path.name, "excel_row": None, "reason": f"no se pudo abrir el archivo: {exc}"}]
     rows = list(workbook.worksheets[0].iter_rows(values_only=True))
     workbook.close()
 
     header = _find_header(rows)
     if header is None:
-        reason = f"required columns not found ({', '.join(REQUIRED)})"
+        reason = f"no se encontraron las columnas requeridas ({REQUIRED_LABELS})"
         return [], [{"file": path.name, "excel_row": None, "reason": reason}]
     names = [normalize_column(cell) if cell is not None else "" for cell in rows[header]]
     position = {name: names.index(name) for name in REQUIRED}
@@ -141,16 +145,16 @@ def load_branch(path: Path) -> tuple[list[dict], list[dict]]:
         }
         problems = []
         if record["date"] is None:
-            problems.append("invalid date")
+            problems.append("fecha inválida")
         if record["product"] is None:
-            problems.append("missing product")
+            problems.append("falta el producto")
         if record["quantity"] is None or record["quantity"] <= 0:
-            problems.append("invalid quantity")
+            problems.append("cantidad inválida")
         if record["unit_price"] is None or record["unit_price"] < 0:
-            problems.append("invalid unit price")
+            problems.append("precio inválido")
         key = tuple(record.values())
         if not problems and key in seen:
-            problems.append(f"duplicate of row {seen[key]}")
+            problems.append(f"duplicada de la fila {seen[key]}")
         if problems:
             rejected.append({"file": path.name, "excel_row": excel_row, "reason": "; ".join(problems)})
             continue
@@ -181,11 +185,11 @@ def build_report(clean: pd.DataFrame, rejected: pd.DataFrame, output: Path) -> N
     by_month = (clean.assign(month=clean["date"].dt.strftime("%Y-%m"))
                 .groupby("month", as_index=False)["total"].sum())
     sheets = {
-        "By branch": totals_by("branch"),
-        "By product": totals_by("product"),
-        "By month": by_month,
-        "Data": clean,
-        "Rejected rows": rejected,
+        "Por sucursal": totals_by("branch"),
+        "Por producto": totals_by("product"),
+        "Por mes": by_month,
+        "Datos": clean,
+        "Filas descartadas": rejected,
     }
     with pd.ExcelWriter(output, engine="openpyxl") as writer:
         for name, frame in sheets.items():
@@ -200,15 +204,15 @@ def _format(book) -> None:
             sheet.column_dimensions[column[0].column_letter].width = min(width + 2, 50)
             header = column[0].value
             for cell in column[1:]:
-                if header in ("Unit price", "Revenue"):
+                if header in (HEADERS["unit_price"], HEADERS["total"]):
                     cell.number_format = "#,##0.00"
-                elif header == "Date":
-                    cell.number_format = "yyyy-mm-dd"
+                elif header == HEADERS["date"]:
+                    cell.number_format = "dd/mm/yyyy"
 
-    sheet = book["By branch"]
+    sheet = book["Por sucursal"]
     chart = BarChart()
-    chart.title = "Revenue by branch"
-    chart.y_axis.title = "Revenue"
+    chart.title = "Ventas por sucursal"
+    chart.y_axis.title = "Total"
     chart.add_data(Reference(sheet, min_col=3, min_row=1, max_row=sheet.max_row), titles_from_data=True)
     chart.set_categories(Reference(sheet, min_col=1, min_row=2, max_row=sheet.max_row))
     sheet.add_chart(chart, "E2")
@@ -216,36 +220,40 @@ def _format(book) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Consolidate the sales spreadsheets in a folder into one Excel report.")
-    parser.add_argument("input_folder", type=Path, help="folder with one .xlsx file per branch")
-    parser.add_argument("-o", "--output", type=Path, default=Path("report.xlsx"),
-                        help="report to write (default: report.xlsx)")
+        description="Consolida las planillas de ventas de una carpeta en un solo reporte de Excel.")
+    parser.add_argument("input_folder", type=Path, help="carpeta con un archivo .xlsx por sucursal")
+    parser.add_argument("-o", "--output", type=Path, default=Path("reporte.xlsx"),
+                        help="reporte a generar (por defecto: reporte.xlsx)")
     args = parser.parse_args(argv)
 
     if not args.input_folder.is_dir():
-        print(f"error: {args.input_folder} is not a folder", file=sys.stderr)
+        print(f"error: {args.input_folder} no es una carpeta", file=sys.stderr)
         return 1
     paths = sorted(
         path for path in args.input_folder.glob("*.xlsx")
         if not path.name.startswith("~$") and path.resolve() != args.output.resolve()
     )
     if not paths:
-        print(f"error: no .xlsx files found in {args.input_folder}", file=sys.stderr)
+        print(f"error: no se encontraron archivos .xlsx en {args.input_folder}", file=sys.stderr)
         return 1
 
     clean, rejected = consolidate(paths)
     if clean.empty:
-        print(f"error: no valid rows found; {len(rejected)} rows rejected", file=sys.stderr)
+        print(f"error: no hay filas válidas; {len(rejected)} filas descartadas", file=sys.stderr)
         for item in rejected.itertuples():
-            where = item.file if pd.isna(item.excel_row) else f"{item.file} row {item.excel_row}"
+            where = item.file if pd.isna(item.excel_row) else f"{item.file} fila {item.excel_row}"
             print(f"  {where}: {item.reason}", file=sys.stderr)
         return 1
 
     build_report(clean, rejected, args.output)
-    print(f"{len(clean)} rows consolidated from {len(paths)} files, "
-          f"{len(rejected)} rejected -> {args.output}")
+    print(f"{len(clean)} filas consolidadas de {len(paths)} archivos, "
+          f"{len(rejected)} descartadas -> {args.output}")
     return 0
 
 
 if __name__ == "__main__":
+    # On Windows, piped output defaults to the ANSI code page (cp1252) and
+    # garbles accents in the Spanish messages; always write UTF-8.
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     sys.exit(main())

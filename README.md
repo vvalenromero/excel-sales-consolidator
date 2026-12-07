@@ -1,63 +1,100 @@
 # Excel Sales Consolidator
 
-Turns a folder of messy sales spreadsheets (one per branch) into a single,
-clean Excel report with summaries and a chart — in one command.
+**Español** · [English](#english)
 
-## The problem
+Convierte una carpeta de planillas de ventas desordenadas (una por sucursal) en
+un solo reporte de Excel limpio, con resúmenes y gráficos, en un comando.
 
-Each branch sends its own spreadsheet, and none of them look alike:
+## El problema
 
-- a title row above the header, or no title at all
-- different header names: `Fecha` / `FECHA ` / `Date`, `Producto` / `Artículo` / `Item`
-- prices typed as text: `$ 1.250,00`, `1250`, `1.250`
-- blank rows, duplicated rows, invalid values (`dos` as a quantity, `31/02/2024` as a date)
+Cada sucursal manda su planilla y ninguna se parece a otra:
 
-Merging them by hand takes hours and is easy to get wrong.
+- una fila de título arriba del encabezado, o ninguna
+- columnas con distinto nombre: `Fecha` / `FECHA ` / `Date`, `Producto` / `Artículo` / `Item`
+- precios escritos como texto: `$ 1.250,00`, `1250`, `1.250`
+- filas vacías, filas duplicadas, valores inválidos (`dos` como cantidad, `31/02/2024` como fecha)
 
-## The result
+Unirlas a mano lleva horas y es fácil equivocarse.
 
-`report.xlsx` with five sheets:
+## El resultado
 
-| Sheet | Content |
+`reporte.xlsx` con cinco hojas:
+
+| Hoja | Contenido |
 | --- | --- |
-| By branch | Quantity and revenue per branch, with a bar chart |
-| By product | Quantity and revenue per product |
-| By month | Revenue per month |
-| Data | Every valid row, cleaned and consolidated |
-| Rejected rows | Every row that was left out: file, Excel row number and reason |
+| Por sucursal | Cantidad y total por sucursal, con gráfico de barras |
+| Por producto | Cantidad y total por producto |
+| Por mes | Total por mes |
+| Datos | Todas las filas válidas, limpias y unificadas |
+| Filas descartadas | Cada fila que quedó afuera: archivo, número de fila y motivo |
 
-Nothing is dropped silently: if a row is not in the totals, the report says why.
+No se pierde nada sin aviso: si una fila no está en los totales, el reporte dice por qué.
 
-## Usage
+## Uso
 
 ```bash
 pip install -r requirements.txt
-python generate_sample.py                      # creates sample_data/ with 3 messy files
-python consolidate.py sample_data -o report.xlsx
+python generate_sample.py                      # crea sample_data/ con 3 planillas desordenadas
+python consolidate.py sample_data -o reporte.xlsx
 ```
 
-Output:
+Salida:
 
 ```
-120 rows consolidated from 3 files, 9 rejected -> report.xlsx
+120 filas consolidadas de 3 archivos, 9 descartadas -> reporte.xlsx
 ```
 
-## Cleaning rules
+## Reglas de limpieza
 
-- **Headers** are matched ignoring case, accents, spaces and punctuation, in
-  Spanish or English. The header may be anywhere in the first 10 rows.
-- **Numbers** in text follow the Argentine format: `1.250,50` → 1250.5,
-  `12,5` → 12.5, `1.234` → 1234.
-- **Dates** may be real Excel dates or text as `dd/mm/yyyy`, `dd-mm-yyyy`,
-  `dd/mm/yy` or `yyyy-mm-dd`.
-- **Products** are trimmed and capitalized so `  COCA COLA 500ML ` and
-  `coca cola 500ml` count as the same product.
-- **Duplicates**: a row identical to an earlier one in the same file is
-  rejected as `duplicate of row N`.
-- Each file name is its branch name (`Centro.xlsx` → `Centro`).
+- **Columnas**: se reconocen sin importar mayúsculas, tildes, espacios ni
+  puntuación, en español o inglés. El encabezado puede estar en cualquiera de
+  las primeras 10 filas.
+- **Números** escritos como texto siguen el formato argentino: `1.250,50` → 1250,5;
+  `12,5` → 12,5; `1.234` → 1234.
+- **Fechas**: fechas reales de Excel o texto como `dd/mm/aaaa`, `dd-mm-aaaa`,
+  `dd/mm/aa` o `aaaa-mm-dd`.
+- **Productos**: se quitan espacios de más y se unifican mayúsculas, así
+  `  COCA COLA 500ML ` y `coca cola 500ml` cuentan como el mismo producto.
+- **Duplicados**: una fila idéntica a una anterior del mismo archivo se descarta
+  como `duplicada de la fila N`.
+- El nombre de cada archivo es el nombre de la sucursal (`Centro.xlsx` → `Centro`).
 
 ## Tests
 
 ```bash
 python -m pytest
 ```
+
+---
+
+## English
+
+Turns a folder of messy sales spreadsheets (one per branch) into a single,
+clean Excel report with summaries and a chart, in one command. The report and
+messages are in Spanish; the code is in English.
+
+**The problem.** Each branch sends its own spreadsheet and none look alike: title
+rows above the header, different header names (`Fecha` / `FECHA ` / `Date`),
+prices typed as text (`$ 1.250,00`), blank rows, duplicates and invalid values.
+
+**The result.** `reporte.xlsx` with five sheets: totals per branch (with a bar
+chart), per product and per month, all valid rows cleaned and merged, and a
+*Filas descartadas* (rejected rows) sheet listing every row left out with its
+file, Excel row number and reason. Nothing is dropped silently.
+
+**Usage.**
+
+```bash
+pip install -r requirements.txt
+python generate_sample.py
+python consolidate.py sample_data -o reporte.xlsx
+```
+
+**Cleaning rules.** Headers are matched ignoring case, accents, spaces and
+punctuation, in Spanish or English, anywhere in the first 10 rows. Text numbers
+follow the Argentine format (`1.250,50` → 1250.5). Dates may be real Excel dates
+or `dd/mm/yyyy`, `dd-mm-yyyy`, `dd/mm/yy` or `yyyy-mm-dd` text. Products are
+trimmed and capitalized. A row identical to an earlier one in the same file is
+rejected as a duplicate. Each file name is its branch name.
+
+**Tests.** `python -m pytest`

@@ -60,7 +60,7 @@ def main() -> None:
         sheet.append(["31/02/2024", "Coca Cola 500ml", 3, 1250])  # invalid date
         sheet.append(rows[-3])                               # duplicated row
         workbook.save(folder / f"{branch}.xlsx")
-    print(f"Sample files written to {folder}/")
+    print(f"Archivos de ejemplo generados en {folder}/")
 
 
 if __name__ == "__main__":
