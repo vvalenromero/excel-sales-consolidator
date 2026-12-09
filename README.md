@@ -30,6 +30,14 @@ Unirlas a mano lleva horas y es fácil equivocarse.
 
 No se pierde nada sin aviso: si una fila no está en los totales, el reporte dice por qué.
 
+## Vista previa
+
+![Antes: planillas desordenadas](docs/images/01-antes.png)
+![Después: un reporte limpio](docs/images/02-despues.png)
+![Nada se pierde sin aviso](docs/images/03-descartadas.png)
+
+Las imágenes se generan con datos reales de ejemplo: `python tools/make_gallery.py`.
+
 ## Uso
 
 ```bash
@@ -80,7 +88,8 @@ prices typed as text (`$ 1.250,00`), blank rows, duplicates and invalid values.
 **The result.** `reporte.xlsx` with five sheets: totals per branch (with a bar
 chart), per product and per month, all valid rows cleaned and merged, and a
 *Filas descartadas* (rejected rows) sheet listing every row left out with its
-file, Excel row number and reason. Nothing is dropped silently.
+file, Excel row number and reason. Nothing is dropped silently. See the preview
+images above (regenerate them with `python tools/make_gallery.py`).
 
 **Usage.**
 

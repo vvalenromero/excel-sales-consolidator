@@ -190,6 +190,7 @@ def test_script_prints_accents_as_utf8_even_when_output_is_piped(tmp_path):
     result = subprocess.run(
         [sys.executable, str(SCRIPT), str(folder), "-o", str(tmp_path / "reporte.xlsx")],
         capture_output=True, env=env,
+        stdin=subprocess.DEVNULL,  # inheriting some Windows console handles fails (WinError 50)
     )
 
     assert result.returncode == 1
